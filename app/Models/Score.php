@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -35,6 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 class Score extends Model
 {
+    use HasFactory;
     /**
      * The attributes that aren't mass assignable.
      *
@@ -48,7 +50,7 @@ class Score extends Model
      * @var boolean
      */
     public $timestamps = true;
-    
+
     /**
      * Insert weekly scores.
      * 
@@ -74,7 +76,7 @@ class Score extends Model
                 ]
             );
         }
-        
+
         $users = User::all();
         foreach ($users as $user) {
             $user->setCorrectPicksAndPercentages($currentWeek);

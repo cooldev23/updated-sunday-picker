@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['current_nfl_week'])]
 class CurrentWeek extends Model
 {
+    use HasFactory;
     protected $fillable = [
         'current_nfl_week',
         'current_nfl_season'

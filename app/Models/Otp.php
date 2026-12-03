@@ -3,9 +3,10 @@
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * @property-read \App\Models\League|null $league
@@ -31,13 +32,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Otp extends Model
 {
+    use HasFactory;
     /**
      * The attributes that are mass assignable.
      *
      * @var array
      */
     protected $fillable = [
-        'email_address', 'code', 'expiration', 'league_id'
+        'email_address',
+        'code',
+        'expiration',
+        'league_id'
     ];
 
     /**
@@ -67,7 +72,7 @@ class Otp extends Model
             'code' => $code,
             'email_address' => $address,
             'expiration' => Carbon::now()->addDay(),
-            'league_id' => $league->id     
+            'league_id' => $league->id
         ]);
 
         return $otp;
@@ -88,7 +93,7 @@ class Otp extends Model
         //             // this needs to be refactored
         //             return false;
         //         }
-                
+
         //     }
         // return true;
     }
