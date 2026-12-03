@@ -3,11 +3,12 @@
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property-read \App\Models\User|null $creator
@@ -44,6 +45,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class League extends Model
 {
+    use HasFactory;
     /**
      * Get the route key for the model.
      */
@@ -58,7 +60,10 @@ class League extends Model
      * @var array
      */
     protected $fillable = [
-        'name', 'motto', 'league_creator_id', 'league_type_id'
+        'name',
+        'motto',
+        'league_creator_id',
+        'league_type_id'
     ];
 
     /**
@@ -125,13 +130,13 @@ class League extends Model
                     return true;
                 }
                 break;
-            
+
             case 'Thursday':
                 if ($today->hour > 18) {
                     return true;
                 }
                 break;
-            
+
             default:
                 $nonNflMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'];
                 if (in_array($today->shortEnglishMonth, $nonNflMonths)) {
@@ -141,7 +146,7 @@ class League extends Model
         }
         return true;
     }
-    
+
     /**
      * Summary of calculateWinPercentages
      * 
@@ -175,9 +180,9 @@ class League extends Model
      * @param integer $week
      * @return integer
      */
-    public function getStandardWeekWinner(int $week) : int
+    public function getStandardWeekWinner(int $week): int
     {
-        $leagueUsersAndCorrctPicks = $this->picks()->select('user_id_FK', DB::raw('count(*) as "total wins"'))->where([['nfl_week', $week],['correct', 1]])->groupBy('user_id_FK')->get();
+        $leagueUsersAndCorrctPicks = $this->picks()->select('user_id_FK', DB::raw('count(*) as "total wins"'))->where([['nfl_week', $week], ['correct', 1]])->groupBy('user_id_FK')->get();
         $rekeyedUsersAndPicks = $this->rekeyCorrectPicks($leagueUsersAndCorrctPicks);
         $maxCorrect = max($rekeyedUsersAndPicks);
         $usersWithMaxCorrect = array_keys($rekeyedUsersAndPicks, $maxCorrect);
@@ -193,10 +198,10 @@ class League extends Model
      * @param integer $week
      * @return integer
      */
-    public function getWeightedWeekWinner(int $week) : int
+    public function getWeightedWeekWinner(int $week): int
     {
-        $winningPlayer = $this->picks()->select('user_id_FK', DB::raw('SUM(weighted_order) as "total"'))->where([['nfl_week', $week],['correct', 1]])->groupBy('user_id_FK')->orderBy('total', 'desc')->limit(1)->get();
-        
+        $winningPlayer = $this->picks()->select('user_id_FK', DB::raw('SUM(weighted_order) as "total"'))->where([['nfl_week', $week], ['correct', 1]])->groupBy('user_id_FK')->orderBy('total', 'desc')->limit(1)->get();
+
         return $winningPlayer[0]->user_id_FK;
     }
 
@@ -212,7 +217,7 @@ class League extends Model
         foreach ($leagueUserPicks as $value) {
             $orderedResult[$value['user_id_FK']] = $value['total wins'];
         }
-        
+
         return $orderedResult;
     }
 
@@ -227,13 +232,13 @@ class League extends Model
         $tiebreakDifferences = [];
         $mondayNightGame = Schedule::lastGameOfWeek();
         $mondayNightScoreRecord = Score::where('game_id', $mondayNightGame->global_game_id)->first();
-        
+
         foreach ($userIdsWithMaxCorrect as $value) {
             $user = User::find($value);
             $userTiebreak = $user->picks()->where('game_id', $mondayNightGame->global_game_id)->value('tiebreaker');
             $tiebreakDifferences[$user->id] = abs($userTiebreak - $mondayNightScoreRecord->getTotalPoints());
         }
-     
+
         return array_keys($tiebreakDifferences, min($tiebreakDifferences))[0];
     }
 }
