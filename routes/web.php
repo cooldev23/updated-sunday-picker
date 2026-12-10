@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 // auth routes
-require __DIR__.'/settings.php';
+require __DIR__ . '/settings.php';
 
 // welcome
 Route::get('/', function () {
@@ -27,30 +27,30 @@ Route::get('/', function () {
 })->name('home');
 
 // registration
-Route::prefix('otp')->name('otp.')->group(function() {
-    Route::get('/register/{league}/{code}/{email}', [OtpController::class , 'register'])->name('register');
-    Route::post('/register/{league}/{code}/{email}', [OtpController::class , 'store'])->name('store');
+Route::prefix('otp')->name('otp.')->group(function () {
+    Route::get('/register/{league}/{code}/{email}', [OtpController::class, 'register'])->name('register');
+    Route::post('/register/{league}/{code}/{email}', [OtpController::class, 'store'])->name('store');
 });
 
 // after login
-Route::middleware(['auth', 'verified'])->group(function() {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-    Route::prefix('picks')->name('picks.')->group(function() {
+    Route::prefix('picks')->name('picks.')->group(function () {
         Route::get('/{league}/create/week/{week}', [WeekController::class, 'create'])->name('create');
         Route::post('/{league}/create/week/{week}', [WeekController::class, 'store'])->name('store');
         Route::get('/{league}/edit/week/{week}', [WeekController::class, 'edit'])->name('edit');
         Route::patch('/{league}/edit/week/{week}', [WeekController::class, 'update'])->name('update');
     });
 
-    Route::prefix('league')->name('league.')->group(function() {
+    Route::prefix('league')->name('league.')->group(function () {
         Route::get('/create', [LeagueController::class, 'create'])->name('create');
         Route::post('/create', [LeagueController::class, 'store'])->name('store');
-        Route::get('/{league}/show-results', [LeagueController::class, 'show'])->name('show');
+        Route::get('/{league}/show', [LeagueController::class, 'show'])->name('show');
         Route::get('/{league}/weekly-picks', [LeagueController::class, 'weeklyPicks'])->name('weeklyPicks');
     });
 
-    Route::middleware(['role:Super Admin'])->prefix('admin')->name('admin.')->group(function() {
+    Route::middleware(['role:Super Admin'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [AdminController::class, 'index'])->name('adminDashboard');
         Route::get('/get-nfl-data', [NFLDataController::class, 'index'])->name('getNflData');
         Route::get('/nfl-schedule/store', ScheduleController::class)->name('nflSchedule.store');
@@ -59,10 +59,10 @@ Route::middleware(['auth', 'verified'])->group(function() {
 });
 
 // command testing
-Route::get('get-weekly-scores', function() {
+Route::get('get-weekly-scores', function () {
     Artisan::call('scores:get-weekly-scores');
 });
-Route::get('get-current-week', function() {
+Route::get('get-current-week', function () {
     Artisan::call('schedule:get-current-week');
 });
 

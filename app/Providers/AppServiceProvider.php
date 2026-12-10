@@ -19,11 +19,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->singleton('currentWeek', function() {
+        $this->app->singleton('currentWeek', function () {
             // Fetch from cache, or query DB
             return Cache::remember('currentWeek', 3600, function () {
                 $currentWeek = CurrentWeek::find(1);
-                return $currentWeek?->current_nfl_week;
+                return intval($currentWeek?->current_nfl_week);
             });
         });
     }
@@ -37,7 +37,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Guzzle Client
         $this->app->bind(
-            Client::class, function () {
+            Client::class,
+            function () {
                 $config = [];
                 $config['base_uri'] = config('services.sportsdata.base_url');
                 return new Client($config);
@@ -45,7 +46,8 @@ class AppServiceProvider extends ServiceProvider
         );
         //EGov AD Auth
         $this->app->bind(
-            Sportsdata::class, function () {
+            Sportsdata::class,
+            function () {
                 return new Sportsdata(
                     $this->app->make(Client::class),
                     config('services.sportsdata.key')
@@ -65,14 +67,15 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
+        Password::defaults(
+            fn(): ?Password => app()->isProduction()
+                ? Password::min(12)
+                    ->mixedCase()
+                    ->letters()
+                    ->numbers()
+                    ->symbols()
+                    ->uncompromised()
+                : null,
         );
     }
 }

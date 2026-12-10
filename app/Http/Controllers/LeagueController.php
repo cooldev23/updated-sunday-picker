@@ -46,14 +46,14 @@ class LeagueController extends Controller
      * @return \Illuminate\Http\RedirectResponse
      */
     public function store(Request $request): RedirectResponse
-    {   
+    {
         $attributes = $request->validate([
             'leagueName' => 'required|unique:leagues,name',
             'leagueMotto' => 'nullable',
             'leagueTypeId' => 'required|numeric'
         ]);
         $responseMessage = '';
-        
+
         $league = League::create([
             'name' => $attributes['leagueName'],
             'motto' => $attributes['leagueMotto'],
@@ -72,7 +72,7 @@ class LeagueController extends Controller
                 $otp = Otp::generate($email, $league);
                 // send on-demand notification to email address with link containing league_id and code
                 Notification::route('mail', $email)->notify(new LeagueInvite($league, $otp->code, $email));
-                
+
                 LeagueInvited::create([
                     'league_id' => $league->id,
                     'invited' => $email
@@ -82,7 +82,7 @@ class LeagueController extends Controller
 
         $responseMessage = 'League ' . $league->name . ' successfully created' . $request->addMembers ? ' and invitations sent' : '';
         Inertia::flash('success', $responseMessage);
-        
+
         return to_route('dashboard');
     }
 
@@ -91,42 +91,50 @@ class LeagueController extends Controller
      */
     public function show(League $league)
     {
+        $league->load('users');
         $winnerId = null;
-        $currentWeek = CurrentWeek::value('current_nfl_week');
-        $score = Score::where('nfl_week', $currentWeek)->first();
+        $currentWeek = app('currentWeek');
+        // $score = Score::where('nfl_week', $currentWeek)->first();
         $user = auth()->user();
-        $league->load(['users.stats', 'users.statsLatest', 'users.picks' => function ($query) use ($currentWeek) {
-            $query->where('nfl_week', $currentWeek);
-        }]);
+        // $league->load([
+        //     'users.stats',
+        //     'users.statsLatest',
+        //     'users.picks' => function ($query) use ($currentWeek) {
+        //         $query->where('nfl_week', $currentWeek);
+        //     }
+        // ]);
         $totalGamesWeek = Schedule::where('nfl_week', $currentWeek)->noByes()->count();
-        $now = Carbon::now();
-        $lastGameOfWeek = Schedule::lastGameOfWeek();
-        $lastGameOfWeekDateTime = $lastGameOfWeek->game_time->timezone($user->timezone);
+        // $now = Carbon::now();
+        $lastGameOfWeek = Schedule::lastGameOfWeek($currentWeek);
+        $firstGameOfWeek = Schedule::firstGameOfWeek($currentWeek);
+        // $lastGameOfWeekDateTime = $lastGameOfWeek->game_time->timezone($user->timezone);
         // if ($now->timezone($user->timezone)->toDateString() > $lastGameOfWeekDateTime->addHours(6)->toDateString() && $score) {
         //     switch ($league->league_type_id) {
         //         case 1:
         //             $winnerId = $league->getStandardWeekWinner($currentWeek);
         //             break;
-                
+
         //         case 2:
-                    
+
         //             break;
-                
+
         //         case 3:
         //             $winnerId = $league->getWeightedWeekWinner($currentWeek);
         //             break;
-                
+
         //         default:
         //             # code...
         //             break;
         //     }
         // }
-        return inertia('league/ShowResults', [
+        return inertia('league/Show', [
             'league' => $league,
             'user' => $user,
-            'totalGamesWeek'=> $totalGamesWeek,
+            'currentWeek' => $currentWeek,
+            'totalGamesWeek' => $totalGamesWeek,
             'winnerId' => $winnerId,
             'lastGameOfWeek' => $lastGameOfWeek,
+            'firstGameOfWeek' => $firstGameOfWeek,
             'leagueCanShowGames' => $league->canShowGames()
         ]);
     }
@@ -142,40 +150,42 @@ class LeagueController extends Controller
         $currentWeek = CurrentWeek::value('current_nfl_week');
         $score = Score::where('nfl_week', $currentWeek)->first();
         $user = auth()->user();
-        $league->load(['users.picks' => function ($query) use ($currentWeek, $league) {
-            $query->where('nfl_week', $currentWeek);
-            $query->where('league_id_fk', $league->id);
-        }]);
-    //    dd($league->users);
+        $league->load([
+            'users.picks' => function ($query) use ($currentWeek, $league) {
+                $query->where('nfl_week', $currentWeek);
+                $query->where('league_id_fk', $league->id);
+            }
+        ]);
+        //    dd($league->users);
         $totalGamesWeek = Schedule::where('nfl_week', $currentWeek)->noByes()->count();
         $weeksGames = Schedule::where('nfl_week', $currentWeek)->noByes()->orderBy('game_time')->get();
         // dd($weeksGames);
         $now = Carbon::now();
-        $lastGameOfWeek = Schedule::lastGameOfWeek();
+        $lastGameOfWeek = Schedule::lastGameOfWeek($currentWeek);
         $lastGameOfWeekDateTime = $lastGameOfWeek->game_time->timezone($user->timezone);
         // if ($now->timezone($user->timezone)->toDateString() > $lastGameOfWeekDateTime->addHours(6)->toDateString() && $score) {
         //     switch ($league->league_type_id) {
         //         case 1:
         //             $winnerId = $league->getStandardWeekWinner($currentWeek);
         //             break;
-                
+
         //         case 2:
-                    
+
         //             break;
-                
+
         //         case 3:
         //             $winnerId = $league->getWeightedWeekWinner($currentWeek);
         //             break;
-                
+
         //         default:
         //             # code...
         //             break;
         //     }
         // }
-        return inertia('League/WeeklyPicks', [
+        return inertia('league/WeeklyPicks', [
             'league' => $league,
             'user' => $user,
-            'totalGamesWeek'=> $totalGamesWeek,
+            'totalGamesWeek' => $totalGamesWeek,
             'lastGameOfWeek' => $lastGameOfWeek,
             'leagueCanShowGames' => $league->canShowGames(),
             'weeksGames' => $weeksGames

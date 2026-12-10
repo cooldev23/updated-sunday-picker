@@ -69,7 +69,7 @@ class Schedule extends Model
      *
      * @return BelongsTo
      */
-    public function awayTeam() : BelongsTo
+    public function awayTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'global_away_team_id', 'global_team_id');
     }
@@ -79,7 +79,7 @@ class Schedule extends Model
      *
      * @return BelongsTo
      */
-    public function homeTeam() : BelongsTo
+    public function homeTeam(): BelongsTo
     {
         return $this->belongsTo(Team::class, 'global_home_team_id', 'global_team_id');
     }
@@ -119,10 +119,10 @@ class Schedule extends Model
         if (!$week) {
             $week = app('currentWeek');
         }
-        
+
         return $query->where([['nfl_week', $week], ['away_team', '!=', 'BYE']])->latest('game_time')->first();
     }
- 
+
     // TODO: Turn this into a relationship.
     /**
      * This should prob be a relationship.
@@ -136,10 +136,10 @@ class Schedule extends Model
         if (!$week) {
             $week = CurrentWeek::value('current_nfl_week');
         }
-        
-        return $query->where([['nfl_week', $week], ['away_team', '!=', 'BYE']])->latest('game_time')->first();
+
+        return $query->where([['nfl_week', $week], ['away_team', '!=', 'BYE']])->oldest('game_time')->first();
     }
- 
+
     /**
      * Apparently setting the current weeks. No clue.
      *
@@ -147,7 +147,7 @@ class Schedule extends Model
      */
     public static function setCurrentWeeks(): void
     {
-        for ($i=1; $i <= 18; $i++) { 
+        for ($i = 1; $i <= 18; $i++) {
             $start = Schedule::select('game_time', 'id')->where('nfl_week', $i)->first();
             $startTime = Carbon::parse($start->game_time)->addDay();
             $end = Schedule::select('game_time', 'id')->where('nfl_week', $i)->latest('game_time')->first();
